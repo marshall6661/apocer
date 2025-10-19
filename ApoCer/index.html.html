@@ -1,0 +1,3726 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ApoCerdas — Standalone</title>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#00b39f" />
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <style>
+      :root {
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #0f1113;
+        color: #e6f2f0;
+        font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto, Arial,
+          sans-serif;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 28px auto;
+        padding: 20px;
+      }
+      .card {
+        background: #171a1c;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        color: #00b39f;
+      }
+      .subtitle {
+        color: #9aa6a6;
+        margin-top: 6px;
+      }
+      .search-row {
+        display: flex;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      #inputObat {
+        flex: 1;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid #273033;
+        background: #0b0c0d;
+        color: #e6f2f0;
+        outline: none;
+        box-sizing: border-box;
+      }
+      #suggestionsBox {
+        position: relative;
+      }
+      .suggestions-list {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 6px;
+        margin-top: 44px;
+        background: #0b0c0d;
+        border: 1px solid #233;
+        max-height: 220px;
+        overflow: auto;
+        border-radius: 8px;
+        z-index: 60;
+        display: none;
+      }
+      .suggestions-list li {
+        padding: 10px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        color: #e6f2f0;
+      }
+      .suggestions-list li.active,
+      .suggestions-list li:hover {
+        background: #00b39f;
+        color: #001217;
+      }
+      #btnCari {
+        padding: 12px 16px;
+        border-radius: 10px;
+        border: none;
+        background: #00b39f;
+        color: #001217;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #hasil {
+        margin-top: 18px;
+      }
+      ul.poin {
+        list-style: none;
+        padding-left: 0;
+      }
+      ul.poin li {
+        position: relative;
+        padding-left: 26px;
+        margin-bottom: 10px;
+        line-height: 1.45;
+      }
+      ul.poin li:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: #00b39f;
+        display: inline-block;
+        position: absolute;
+        left: 0;
+        top: 9px;
+        border-radius: 50%;
+      }
+      .meta {
+        color: #9aa6a6;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      mark {
+        background: rgba(0, 179, 159, 0.15);
+        padding: 0 2px;
+        border-radius: 3px;
+        color: #00b39f;
+      }
+      .powered {
+        text-align: center;
+        color: #9aa6a6;
+        font-size: 13px;
+        margin-top: 14px;
+      }
+      @media (max-width: 600px) {
+        .search-row {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>ApoCerdas</h1>
+        <div class="subtitle">
+          Panduan obat singkat — offline, interactive autocomplete & smart
+          search (100 obat)
+        </div>
+
+        <div class="search-row">
+          <div style="flex: 1; position: relative">
+            <input
+              id="inputObat"
+              placeholder="Ketik nama obat atau indikasi (mis. 'demam', 'paracetamol')"
+              autocomplete="off"
+            />
+            <div
+              id="suggestionsBox"
+              class="suggestions-list"
+              role="listbox"
+              aria-hidden="true"
+            ></div>
+          </div>
+          <button id="btnCari">Cari Info</button>
+        </div>
+
+        <div id="hasil"></div>
+        <div class="powered">ApoCerdas — Standalone • Generated</div>
+      </div>
+    </div>
+
+    <script>
+      // Embedded DB will be inserted here
+      const dbObat = {
+        aspirin: {
+          nama: "Aspirin (Asam Asetilsalisilat)",
+          indikasi: "nyeri, demam, pencegahan trombosis",
+          poin: [
+            "Indikasi: nyeri, demam, pencegahan trombosis.",
+            "Dosis umum dewasa: 75–100 mg sekali/hari (profilaksis); 300–900 mg tiap 4–6 jam untuk analgesik.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        paracetamol: {
+          nama: "Paracetamol (Acetaminophen)",
+          indikasi: "demam, nyeri ringan-sedang",
+          poin: [
+            "Indikasi: demam, nyeri ringan-sedang.",
+            "Dosis umum dewasa: 500–1000 mg tiap 4–6 jam; maks 3–4 g/24 jam.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        ibuprofen: {
+          nama: "Ibuprofen",
+          indikasi: "nyeri, inflamasi, demam",
+          poin: [
+            "Indikasi: nyeri, inflamasi, demam.",
+            "Dosis umum dewasa: 200–400 mg tiap 4–6 jam; resep hingga 600 mg per dosis.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        amoksisilin: {
+          nama: "Amoksisilin",
+          indikasi: "infeksi bakteri umum",
+          poin: [
+            "Indikasi: infeksi bakteri umum.",
+            "Dosis umum dewasa: 500 mg tiap 8 jam atau 875 mg tiap 12 jam.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        azitromisin: {
+          nama: "Azitromisin",
+          indikasi: "infeksi saluran pernapasan, beberapa infeksi seksual",
+          poin: [
+            "Indikasi: infeksi saluran pernapasan, beberapa infeksi seksual.",
+            "Dosis umum dewasa: 500 mg sekali sehari (3 hari) atau 1 g sekali.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        ciprofloxacin: {
+          nama: "Ciprofloxacin",
+          indikasi: "infeksi bakteri tertentu",
+          poin: [
+            "Indikasi: infeksi bakteri tertentu.",
+            "Dosis umum dewasa: 500 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        doxycycline: {
+          nama: "Doxycycline",
+          indikasi: "infeksi bakteri, acne",
+          poin: [
+            "Indikasi: infeksi bakteri, acne.",
+            "Dosis umum dewasa: 100 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        ceftriaxone: {
+          nama: "Ceftriaxone",
+          indikasi: "infeksi serius (IV/IM)",
+          poin: [
+            "Indikasi: infeksi serius (IV/IM).",
+            "Dosis umum dewasa: 1–2 g sekali sehari IV/IM tergantung indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        cefalexin: {
+          nama: "Cefalexin",
+          indikasi: "infeksi kulit, saluran napas ringan",
+          poin: [
+            "Indikasi: infeksi kulit, saluran napas ringan.",
+            "Dosis umum dewasa: 250–500 mg tiap 6–12 jam.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        vancomycin: {
+          nama: "Vancomycin",
+          indikasi: "infeksi gram-positif serius, C. difficile (oral)",
+          poin: [
+            "Indikasi: infeksi gram-positif serius, C. difficile (oral).",
+            "Dosis umum dewasa: dosis IV berdasarkan berat; oral 125–500 mg tiap 6 jam untuk C.diff.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        gentamicin: {
+          nama: "Gentamicin",
+          indikasi: "infeksi gram-negatif serius",
+          poin: [
+            "Indikasi: infeksi gram-negatif serius.",
+            "Dosis umum dewasa: dosis berdasarkan berat; pantau level serum.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        linezolid: {
+          nama: "Linezolid",
+          indikasi: "infeksi gram-positif resisten",
+          poin: [
+            "Indikasi: infeksi gram-positif resisten.",
+            "Dosis umum dewasa: 600 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        levofloxacin: {
+          nama: "Levofloxacin",
+          indikasi: "infeksi saluran napas, UTI tertentu",
+          poin: [
+            "Indikasi: infeksi saluran napas, UTI tertentu.",
+            "Dosis umum dewasa: 500–750 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        meropenem: {
+          nama: "Meropenem",
+          indikasi: "infeksi berat multi-drug",
+          poin: [
+            "Indikasi: infeksi berat multi-drug.",
+            "Dosis umum dewasa: 500 mg–1 g tiap 8 jam IV.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        piperacillin_tazobactam: {
+          nama: "Piperacillin/Tazobactam",
+          indikasi: "infeksi nosokomial kompleks",
+          poin: [
+            "Indikasi: infeksi nosokomial kompleks.",
+            "Dosis umum dewasa: 3.375–4.5 g tiap 6–8 jam IV.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        kotrimoksazol: {
+          nama: "Kotrimoksazol",
+          indikasi: "infeksi saluran kemih, PCP profilaksis",
+          poin: [
+            "Indikasi: infeksi saluran kemih, PCP profilaksis.",
+            "Dosis umum dewasa: 160/800 mg dua kali sehari (contoh).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        metronidazole: {
+          nama: "Metronidazole",
+          indikasi: "infeksi anaerob, BV, trichomonas",
+          poin: [
+            "Indikasi: infeksi anaerob, BV, trichomonas.",
+            "Dosis umum dewasa: 400–500 mg tiap 8–12 jam.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        nitrofurantoin: {
+          nama: "Nitrofurantoin",
+          indikasi: "UTI non-komplikasi",
+          poin: [
+            "Indikasi: UTI non-komplikasi.",
+            "Dosis umum dewasa: 50–100 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        acyclovir: {
+          nama: "Acyclovir",
+          indikasi: "herpes simplex, varisela",
+          poin: [
+            "Indikasi: herpes simplex, varisela.",
+            "Dosis umum dewasa: 200–800 mg 5×/hari atau sesuai indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        oseltamivir: {
+          nama: "Oseltamivir",
+          indikasi: "influenza",
+          poin: [
+            "Indikasi: influenza.",
+            "Dosis umum dewasa: 75 mg dua kali sehari selama 5 hari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        fluconazole: {
+          nama: "Fluconazole",
+          indikasi: "kandidiasis oral/vaginal",
+          poin: [
+            "Indikasi: kandidiasis oral/vaginal.",
+            "Dosis umum dewasa: 150 mg sekali (kandidiasis vagina) atau sesuai indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        terbinafine: {
+          nama: "Terbinafine",
+          indikasi: "infeksi jamur kulit, onikomikosis",
+          poin: [
+            "Indikasi: infeksi jamur kulit, onikomikosis.",
+            "Dosis umum dewasa: 250 mg sekali sehari (onkikomikosis).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        atorvastatin: {
+          nama: "Atorvastatin",
+          indikasi: "hiperlipidemia",
+          poin: [
+            "Indikasi: hiperlipidemia.",
+            "Dosis umum dewasa: 10–80 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        simvastatin: {
+          nama: "Simvastatin",
+          indikasi: "hiperlipidemia",
+          poin: [
+            "Indikasi: hiperlipidemia.",
+            "Dosis umum dewasa: 10–40 mg sekali sehari (biasanya malam).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        rosuvastatin: {
+          nama: "Rosuvastatin",
+          indikasi: "hiperlipidemia",
+          poin: [
+            "Indikasi: hiperlipidemia.",
+            "Dosis umum dewasa: 5–40 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        pravastatin: {
+          nama: "Pravastatin",
+          indikasi: "hiperlipidemia",
+          poin: [
+            "Indikasi: hiperlipidemia.",
+            "Dosis umum dewasa: 10–40 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        lisinopril: {
+          nama: "Lisinopril",
+          indikasi: "hipertensi, gagal jantung",
+          poin: [
+            "Indikasi: hipertensi, gagal jantung.",
+            "Dosis umum dewasa: 10–20 mg sekali sehari (sesuaikan).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        enalapril: {
+          nama: "Enalapril",
+          indikasi: "hipertensi, gagal jantung",
+          poin: [
+            "Indikasi: hipertensi, gagal jantung.",
+            "Dosis umum dewasa: 5–20 mg per hari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        losartan: {
+          nama: "Losartan",
+          indikasi: "hipertensi, proteksi ginjal",
+          poin: [
+            "Indikasi: hipertensi, proteksi ginjal.",
+            "Dosis umum dewasa: 50 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        amlodipine: {
+          nama: "Amlodipine",
+          indikasi: "hipertensi, angina",
+          poin: [
+            "Indikasi: hipertensi, angina.",
+            "Dosis umum dewasa: 5–10 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        atenolol: {
+          nama: "Atenolol",
+          indikasi: "hipertensi, angina",
+          poin: [
+            "Indikasi: hipertensi, angina.",
+            "Dosis umum dewasa: 25–100 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        metoprolol: {
+          nama: "Metoprolol",
+          indikasi: "hipertensi, angina, gagal jantung",
+          poin: [
+            "Indikasi: hipertensi, angina, gagal jantung.",
+            "Dosis umum dewasa: 25–200 mg/hari tergantung formulasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        propranolol: {
+          nama: "Propranolol",
+          indikasi: "tremor, hipertensi, migrain profilaksis",
+          poin: [
+            "Indikasi: tremor, hipertensi, migrain profilaksis.",
+            "Dosis umum dewasa: 40–160 mg/hari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        furosemide: {
+          nama: "Furosemide",
+          indikasi: "edema, gagal jantung",
+          poin: [
+            "Indikasi: edema, gagal jantung.",
+            "Dosis umum dewasa: 20–80 mg sekali atau dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        hydrochlorothiazide: {
+          nama: "Hydrochlorothiazide",
+          indikasi: "hipertensi, edema ringan",
+          poin: [
+            "Indikasi: hipertensi, edema ringan.",
+            "Dosis umum dewasa: 12.5–25 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        spironolactone: {
+          nama: "Spironolactone",
+          indikasi: "gagal jantung, hipertensi, edema",
+          poin: [
+            "Indikasi: gagal jantung, hipertensi, edema.",
+            "Dosis umum dewasa: 25–100 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        warfarin: {
+          nama: "Warfarin",
+          indikasi: "antikoagulan oral",
+          poin: [
+            "Indikasi: antikoagulan oral.",
+            "Dosis umum dewasa: dosis individual berdasarkan INR.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        enoxaparin: {
+          nama: "Enoksaparin",
+          indikasi: "profilaksis & terapi tromboemboli",
+          poin: [
+            "Indikasi: profilaksis & terapi tromboemboli.",
+            "Dosis umum dewasa: 40 mg SC sekali sehari (profilaksis) atau berdasar berat.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        rivaroxaban: {
+          nama: "Rivaroxaban",
+          indikasi: "antikoagulan DOAC",
+          poin: [
+            "Indikasi: antikoagulan DOAC.",
+            "Dosis umum dewasa: 10–20 mg sekali sehari tergantung indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        apixaban: {
+          nama: "Apixaban",
+          indikasi: "antikoagulan DOAC",
+          poin: [
+            "Indikasi: antikoagulan DOAC.",
+            "Dosis umum dewasa: 2.5–5 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        dabigatran: {
+          nama: "Dabigatran",
+          indikasi: "antikoagulan DOAC",
+          poin: [
+            "Indikasi: antikoagulan DOAC.",
+            "Dosis umum dewasa: 110–150 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        heparin: {
+          nama: "Heparin",
+          indikasi: "antikoagulan intravena/subkutan",
+          poin: [
+            "Indikasi: antikoagulan intravena/subkutan.",
+            "Dosis umum dewasa: dosis sesuai protokol RS.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        digoxin: {
+          nama: "Digoxin",
+          indikasi: "gagal jantung, AF",
+          poin: [
+            "Indikasi: gagal jantung, AF.",
+            "Dosis umum dewasa: 62.5–125 mcg sekali sehari (bervariasi).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        nitroglycerin: {
+          nama: "Nitroglycerin Sublingual",
+          indikasi: "angina akut",
+          poin: [
+            "Indikasi: angina akut.",
+            "Dosis umum dewasa: sublingual 0.3–0.6 mg per dosis, ulang tiap 5 menit hingga 3 kali.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        isosorbide_mononitrate: {
+          nama: "Isosorbide Mononitrate",
+          indikasi: "pencegahan angina",
+          poin: [
+            "Indikasi: pencegahan angina.",
+            "Dosis umum dewasa: 20–60 mg sehari tergantung sediaan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        metformin: {
+          nama: "Metformin",
+          indikasi: "diabetes tipe 2",
+          poin: [
+            "Indikasi: diabetes tipe 2.",
+            "Dosis umum dewasa: 500 mg sekali/two times daily titrate to 2000 mg/day.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        glimepiride: {
+          nama: "Glimepiride",
+          indikasi: "diabetes tipe 2",
+          poin: [
+            "Indikasi: diabetes tipe 2.",
+            "Dosis umum dewasa: 1–2 mg sekali sehari sebelum sarapan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        insulin_rapid: {
+          nama: "Insulin kerja cepat",
+          indikasi: "kontrol prandial diabetes",
+          poin: [
+            "Indikasi: kontrol prandial diabetes.",
+            "Dosis umum dewasa: dosis individual sesuai rasio karbohidrat.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        insulin_long: {
+          nama: "Insulin basal",
+          indikasi: "kontrol gula basal",
+          poin: [
+            "Indikasi: kontrol gula basal.",
+            "Dosis umum dewasa: dosis individual (mis. 10 unit/hari awal).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        levothyroxine: {
+          nama: "Levothyroxine",
+          indikasi: "hipotiroidisme",
+          poin: [
+            "Indikasi: hipotiroidisme.",
+            "Dosis umum dewasa: 50–100 mcg sekali sehari, sesuaikan TSH.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        sertralin: {
+          nama: "Sertralin",
+          indikasi: "depresi, OCD, gangguan kecemasan",
+          poin: [
+            "Indikasi: depresi, OCD, gangguan kecemasan.",
+            "Dosis umum dewasa: 25–50 mg sekali sehari, titrasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        fluoxetine: {
+          nama: "Fluoxetine",
+          indikasi: "depresi, OCD",
+          poin: [
+            "Indikasi: depresi, OCD.",
+            "Dosis umum dewasa: 20 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        citalopram: {
+          nama: "Citalopram",
+          indikasi: "depresi",
+          poin: [
+            "Indikasi: depresi.",
+            "Dosis umum dewasa: 20 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        escitalopram: {
+          nama: "Escitalopram",
+          indikasi: "depresi, kecemasan",
+          poin: [
+            "Indikasi: depresi, kecemasan.",
+            "Dosis umum dewasa: 10 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        diazepam: {
+          nama: "Diazepam",
+          indikasi: "kecemasan, kejang",
+          poin: [
+            "Indikasi: kecemasan, kejang.",
+            "Dosis umum dewasa: 2–10 mg 2–4 kali sehari (jangka pendek).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        alprazolam: {
+          nama: "Alprazolam",
+          indikasi: "gangguan kecemasan, panic disorder",
+          poin: [
+            "Indikasi: gangguan kecemasan, panic disorder.",
+            "Dosis umum dewasa: 0.25–0.5 mg 2–3 kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        olanzapine: {
+          nama: "Olanzapine",
+          indikasi: "skizofrenia, bipolar",
+          poin: [
+            "Indikasi: skizofrenia, bipolar.",
+            "Dosis umum dewasa: 5–20 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        risperidone: {
+          nama: "Risperidone",
+          indikasi: "skizofrenia, bipolar",
+          poin: [
+            "Indikasi: skizofrenia, bipolar.",
+            "Dosis umum dewasa: 1–6 mg per hari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        haloperidol: {
+          nama: "Haloperidol",
+          indikasi: "psikiatri akut",
+          poin: [
+            "Indikasi: psikiatri akut.",
+            "Dosis umum dewasa: dosis tergantung indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        lithium: {
+          nama: "Lithium Carbonate",
+          indikasi: "bipolar",
+          poin: [
+            "Indikasi: bipolar.",
+            "Dosis umum dewasa: dosis disesuaikan berdasarkan level serum.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        valproate: {
+          nama: "Valproate",
+          indikasi: "epilepsi, bipolar",
+          poin: [
+            "Indikasi: epilepsi, bipolar.",
+            "Dosis umum dewasa: 600–2000 mg/hari tergantung level.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        carbamazepine: {
+          nama: "Carbamazepine",
+          indikasi: "epilepsi, neuralgia",
+          poin: [
+            "Indikasi: epilepsi, neuralgia.",
+            "Dosis umum dewasa: 100–200 mg dua kali sehari inisiasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        levetiracetam: {
+          nama: "Levetiracetam",
+          indikasi: "epilepsi",
+          poin: [
+            "Indikasi: epilepsi.",
+            "Dosis umum dewasa: 500–1500 mg dua kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        phenytoin: {
+          nama: "Phenytoin",
+          indikasi: "epilepsi, status epilepticus",
+          poin: [
+            "Indikasi: epilepsi, status epilepticus.",
+            "Dosis umum dewasa: maintenance berdasar level.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        topiramate: {
+          nama: "Topiramate",
+          indikasi: "epilepsi, profilaksis migrain",
+          poin: [
+            "Indikasi: epilepsi, profilaksis migrain.",
+            "Dosis umum dewasa: mulai 25 mg/hari titrasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        sumatriptan: {
+          nama: "Sumatriptan",
+          indikasi: "migraine akut",
+          poin: [
+            "Indikasi: migraine akut.",
+            "Dosis umum dewasa: 50–100 mg saat serangan (maks 200 mg/24 jam).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        ondansetron: {
+          nama: "Ondansetron",
+          indikasi: "mual muntah",
+          poin: [
+            "Indikasi: mual muntah.",
+            "Dosis umum dewasa: 4–8 mg per dosis sesuai indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        domperidone: {
+          nama: "Domperidone",
+          indikasi: "mual, prokinetik",
+          poin: [
+            "Indikasi: mual, prokinetik.",
+            "Dosis umum dewasa: 10 mg tiga kali sehari sebelum makan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        metoclopramide: {
+          nama: "Metoclopramide",
+          indikasi: "mual, gastroparesis",
+          poin: [
+            "Indikasi: mual, gastroparesis.",
+            "Dosis umum dewasa: 10 mg 3–4 kali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        omeprazole: {
+          nama: "Omeprazole",
+          indikasi: "GERD, ulkus",
+          poin: [
+            "Indikasi: GERD, ulkus.",
+            "Dosis umum dewasa: 20–40 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        pantoprazole: {
+          nama: "Pantoprazole",
+          indikasi: "GERD, ulkus",
+          poin: [
+            "Indikasi: GERD, ulkus.",
+            "Dosis umum dewasa: 20–40 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        lansoprazole: {
+          nama: "Lansoprazole",
+          indikasi: "GERD",
+          poin: [
+            "Indikasi: GERD.",
+            "Dosis umum dewasa: 15–30 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        loperamide: {
+          nama: "Loperamide",
+          indikasi: "diare akut",
+          poin: [
+            "Indikasi: diare akut.",
+            "Dosis umum dewasa: 4 mg awal lalu 2 mg setelah tiap BAB (batas harian).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        ferrous_sulfate: {
+          nama: "Ferrous Sulfate",
+          indikasi: "anemia defisiensi besi",
+          poin: [
+            "Indikasi: anemia defisiensi besi.",
+            "Dosis umum dewasa: 200 mg ferrous sulfate 1–3×/hari tergantung kebutuhan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        folic_acid: {
+          nama: "Folic Acid",
+          indikasi: "prekonsepsi, anemia defisiensi folat",
+          poin: [
+            "Indikasi: prekonsepsi, anemia defisiensi folat.",
+            "Dosis umum dewasa: 400 mcg sekali sehari (profilaksis).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        vitamin_d: {
+          nama: "Vitamin D",
+          indikasi: "defisiensi vitamin D, tulang",
+          poin: [
+            "Indikasi: defisiensi vitamin D, tulang.",
+            "Dosis umum dewasa: 800–2000 IU/hari tergantung kebutuhan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        calcium_carbonate: {
+          nama: "Calcium Carbonate",
+          indikasi: "suplemen kalsium",
+          poin: [
+            "Indikasi: suplemen kalsium.",
+            "Dosis umum dewasa: 500–1000 mg elemental calcium per dosis dibagi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        alendronate: {
+          nama: "Alendronate",
+          indikasi: "osteoporosis",
+          poin: [
+            "Indikasi: osteoporosis.",
+            "Dosis umum dewasa: 70 mg sekali weekly atau 10 mg daily.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        risedronate: {
+          nama: "Risedronate",
+          indikasi: "osteoporosis",
+          poin: [
+            "Indikasi: osteoporosis.",
+            "Dosis umum dewasa: 35 mg once weekly.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        gabapentin: {
+          nama: "Gabapentin",
+          indikasi: "nyeri neuropatik, epilepsi adjuvan",
+          poin: [
+            "Indikasi: nyeri neuropatik, epilepsi adjuvan.",
+            "Dosis umum dewasa: 300 mg mulai, titrasi sampai 900–3600 mg/hari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        pregabalin: {
+          nama: "Pregabalin",
+          indikasi: "nyeri neuropatik, fibromyalgia",
+          poin: [
+            "Indikasi: nyeri neuropatik, fibromyalgia.",
+            "Dosis umum dewasa: 150–600 mg/hari dibagi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        duloxetine: {
+          nama: "Duloxetine",
+          indikasi: "depresi, nyeri neuropatik",
+          poin: [
+            "Indikasi: depresi, nyeri neuropatik.",
+            "Dosis umum dewasa: 30–60 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        tramadol: {
+          nama: "Tramadol",
+          indikasi: "nyeri sedang-berat",
+          poin: [
+            "Indikasi: nyeri sedang-berat.",
+            "Dosis umum dewasa: 50–100 mg tiap 4–6 jam sesuai kebutuhan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        codeine: {
+          nama: "Codeine",
+          indikasi: "nyeri sedang (kombinasi)",
+          poin: [
+            "Indikasi: nyeri sedang (kombinasi).",
+            "Dosis umum dewasa: dosis kombinasi sesuai produk; hati-hati dengan metabolisme CYP2D6.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        morphine: {
+          nama: "Morphine",
+          indikasi: "nyeri hebat",
+          poin: [
+            "Indikasi: nyeri hebat.",
+            "Dosis umum dewasa: dosis individual; gunakan di bawah pengawasan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        naloxone: {
+          nama: "Naloxone",
+          indikasi: "overdosis opioid",
+          poin: [
+            "Indikasi: overdosis opioid.",
+            "Dosis umum dewasa: intranasal/IV/IM untuk membalikkan efek opioid.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        gentamicin_iv: {
+          nama: "Gentamicin (IV)",
+          indikasi: "infeksi gram-negatif serius",
+          poin: [
+            "Indikasi: infeksi gram-negatif serius.",
+            "Dosis umum dewasa: dosis berdasarkan berat; pantau level dan ginjal.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        meropenem_iv: {
+          nama: "Meropenem (IV)",
+          indikasi: "infeksi nosokomial berat",
+          poin: [
+            "Indikasi: infeksi nosokomial berat.",
+            "Dosis umum dewasa: diberikan IV di rumah sakit.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        azathioprine: {
+          nama: "Azathioprine",
+          indikasi: "imunosupresan",
+          poin: [
+            "Indikasi: imunosupresan.",
+            "Dosis umum dewasa: 1–3 mg/kg/hari; monitor darah.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        methotrexate: {
+          nama: "Methotrexate",
+          indikasi: "autoimun/kemoterapi",
+          poin: [
+            "Indikasi: autoimun/kemoterapi.",
+            "Dosis umum dewasa: 7.5–25 mg seminggu untuk RA; dosis kemoterapi berbeda.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        infliximab: {
+          nama: "Infliximab",
+          indikasi: "penyakit inflamasi (Crohn, RA)",
+          poin: [
+            "Indikasi: penyakit inflamasi (Crohn, RA).",
+            "Dosis umum dewasa: infus IV—regimen tergantung indikasi.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        adalimumab: {
+          nama: "Adalimumab",
+          indikasi: "penyakit autoimun",
+          poin: [
+            "Indikasi: penyakit autoimun.",
+            "Dosis umum dewasa: 40 mg SC tiap 1–2 minggu.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        etanercept: {
+          nama: "Etanercept",
+          indikasi: "penyakit autoimun",
+          poin: [
+            "Indikasi: penyakit autoimun.",
+            "Dosis umum dewasa: 50 mg sekali seminggu atau 25 mg dua kali seminggu.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        allopurinol: {
+          nama: "Allopurinol",
+          indikasi: "hiperurisemia, gout kronik",
+          poin: [
+            "Indikasi: hiperurisemia, gout kronik.",
+            "Dosis umum dewasa: 100–300 mg sekali sehari (sesuaikan fungsi ginjal).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        colchicine: {
+          nama: "Colchicine",
+          indikasi: "gout akut, profilaksis",
+          poin: [
+            "Indikasi: gout akut, profilaksis.",
+            "Dosis umum dewasa: regimen akut dan profilaksis sesuai pedoman.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        febuxostat: {
+          nama: "Febuxostat",
+          indikasi: "gout kronik",
+          poin: [
+            "Indikasi: gout kronik.",
+            "Dosis umum dewasa: 40–80 mg sekali sehari.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        salbutamol_inhaler: {
+          nama: "Salbutamol (Inhaler)",
+          indikasi: "asma, PPOK (reliever)",
+          poin: [
+            "Indikasi: asma, PPOK (reliever).",
+            "Dosis umum dewasa: 1–2 puff saat diperlukan.",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        budesonide_inhaler: {
+          nama: "Budesonide (Inhaler)",
+          indikasi: "kontrol asma kronik",
+          poin: [
+            "Indikasi: kontrol asma kronik.",
+            "Dosis umum dewasa: dosis variatif (mis. 200–800 mcg/hari).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        montelukast: {
+          nama: "Montelukast",
+          indikasi: "asma, rhinitis alergika",
+          poin: [
+            "Indikasi: asma, rhinitis alergika.",
+            "Dosis umum dewasa: 10 mg sekali sehari (dewasa).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+        tiotropium: {
+          nama: "Tiotropium",
+          indikasi: "PPOK (maintenance)",
+          poin: [
+            "Indikasi: PPOK (maintenance).",
+            "Dosis umum dewasa: 18 mcg sekali sehari (tint).",
+            "Cara pakai: ikuti petunjuk dokter atau pharmacist; beberapa obat perlu diminum bersama atau setelah makan.",
+            "Peringatan: ringkasan umum — verifikasi dengan petunjuk resmi (SmPC/BPOM) dan konsultasikan dengan tenaga kesehatan.",
+          ],
+          cara_pakai:
+            "Ikuti petunjuk dokter atau label. Beberapa obat diminum setelah makan untuk mengurangi iritasi lambung; suntikan hanya diberikan oleh tenaga kesehatan; inhaler perlu teknik yang benar.",
+          efek_samping: [
+            "Gangguan gastrointestinal (mual, muntah, diare).",
+            "Reaksi alergi (ruam, pembengkakan, sesak napas).",
+            "Efek spesifik bergantung obat (perhatikan label).",
+          ],
+          kontraindikasi: [
+            "Alergi terhadap obat atau kelompok obat tersebut.",
+            "Kehamilan/menyusui pada beberapa obat (cek label).",
+            "Gagal hati/ginjal berat untuk obat tertentu; perlu adapatsi dosis.",
+          ],
+          interaksi: [
+            "Dapat berinteraksi dengan obat lain (mis. antikoagulan, ACE inhibitor, NSAID, antibiotik tertentu).",
+            "Periksa interaksi dengan obat resep/OTC/suplemen.",
+          ],
+          sumber: [
+            "https://www.who.int/ (WHO Model List of Essential Medicines)",
+            "https://www.fda.gov/ (FDA - prescribing information / drug labels)",
+            "https://www.pom.go.id/ (BPOM Indonesia)",
+            "https://bnf.nice.org.uk/ (BNF/BNFC dosing guidance)",
+            "https://www.mims.com/indonesia (MIMS Indonesia)",
+          ],
+        },
+      };
+      // Utils
+      const normalize = (s) => (s || "").toString().toLowerCase().trim();
+      const escapeHtml = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[m])
+        );
+
+      // Elements
+      const input = document.getElementById("inputObat");
+      const suggestionsBox = document.getElementById("suggestionsBox");
+      const btnCari = document.getElementById("btnCari");
+      const hasil = document.getElementById("hasil");
+      const entries = Object.keys(dbObat).map((k) => ({
+        key: k,
+        nama: dbObat[k].nama || "",
+        indikasi: dbObat[k].indikasi || "",
+      }));
+
+      // Autocomplete & smart search
+      let currentIndex = -1;
+      function highlightMatch(text, q) {
+        if (!q) return escapeHtml(text);
+        const re = new RegExp(
+          q.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\$&"),
+          "ig"
+        );
+        return escapeHtml(text).replace(re, (m) => "<mark>" + m + "</mark>");
+      }
+
+      function showSuggestions(q) {
+        const val = normalize(q);
+        suggestionsBox.innerHTML = "";
+        currentIndex = -1;
+        if (!val) {
+          suggestionsBox.style.display = "none";
+          suggestionsBox.setAttribute("aria-hidden", "true");
+          return;
+        }
+
+        const matches = entries
+          .filter(
+            (e) =>
+              e.nama.toLowerCase().includes(val) ||
+              (e.indikasi || "").toLowerCase().includes(val)
+          )
+          .slice(0, 12);
+        if (matches.length === 0) {
+          suggestionsBox.style.display = "none";
+          suggestionsBox.setAttribute("aria-hidden", "true");
+          return;
+        }
+        for (let m of matches) {
+          const li = document.createElement("li");
+          li.innerHTML =
+            '<div style="font-weight:700">' +
+            highlightMatch(m.nama, val) +
+            "</div>" +
+            '<div style="font-size:12px;color:#9aa6a6">' +
+            highlightMatch(m.indikasi || "", val) +
+            "</div>";
+          li.tabIndex = 0;
+          li.dataset.key = m.key;
+          li.addEventListener("click", () => selectSuggestion(m.key));
+          li.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") selectSuggestion(m.key);
+          });
+          suggestionsBox.appendChild(li);
+        }
+        suggestionsBox.style.display = "block";
+        suggestionsBox.setAttribute("aria-hidden", "false");
+      }
+
+      function selectSuggestion(key) {
+        const item = dbObat[key];
+        input.value = item.nama;
+        suggestionsBox.style.display = "none";
+        suggestionsBox.setAttribute("aria-hidden", "true");
+        renderEntry(key, item);
+      }
+
+      function smartSearch(q) {
+        const v = normalize(q);
+        if (!v) return null;
+        // exact key
+        if (dbObat[v]) return { key: v, data: dbObat[v] };
+        // exact name match
+        for (let k in dbObat) {
+          if (normalize(dbObat[k].nama) === v)
+            return { key: k, data: dbObat[k] };
+        }
+        // search by name or indikasi substring
+        const matches = [];
+        for (let k in dbObat) {
+          const nama = normalize(dbObat[k].nama || "");
+          const indik = normalize(dbObat[k].indikasi || "");
+          if (nama.includes(v) || indik.includes(v) || k.includes(v))
+            matches.push({ key: k, data: dbObat[k] });
+        }
+        if (matches.length === 0) return null;
+        if (matches.length === 1) return matches[0];
+        return matches;
+      }
+
+      function renderEntry(key, entry) {
+        let html = `<h3>${escapeHtml(entry.nama)}</h3>`;
+        if (entry.indikasi)
+          html += `<div class="meta"><strong>Indikasi:</strong> ${escapeHtml(
+            entry.indikasi
+          )}</div>`;
+
+        if (entry.cara_pakai) {
+          html += `<div style="margin-top:10px;"><strong>Cara Pakai:</strong><div style="margin-top:6px;">${escapeHtml(
+            entry.cara_pakai
+          )}</div></div>`;
+        }
+
+        if (entry.poin && entry.poin.length) {
+          html +=
+            '<h4 style="margin-top:12px;">Poin Penting:</h4><ul class="poin">';
+          for (let p of entry.poin) html += `<li>${p}</li>`;
+          html += "</ul>";
+        }
+
+        if (entry.efek_samping && entry.efek_samping.length) {
+          html += '<h4>Efek Samping Umum:</h4><ul class="poin">';
+          for (let e of entry.efek_samping) html += `<li>${escapeHtml(e)}</li>`;
+          html += "</ul>";
+        }
+
+        if (entry.kontraindikasi && entry.kontraindikasi.length) {
+          html += '<h4>Kontraindikasi:</h4><ul class="poin">';
+          for (let k of entry.kontraindikasi)
+            html += `<li>${escapeHtml(k)}</li>`;
+          html += "</ul>";
+        }
+
+        if (entry.interaksi && entry.interaksi.length) {
+          html += '<h4>Interaksi Obat:</h4><ul class="poin">';
+          for (let i of entry.interaksi) html += `<li>${escapeHtml(i)}</li>`;
+          html += "</ul>";
+        }
+
+        if (entry.sumber && entry.sumber.length) {
+          html += '<h4>Sumber Referensi:</h4><ul class="poin">';
+          for (let s of entry.sumber) html += `<li>${escapeHtml(s)}</li>`;
+          html += "</ul>";
+        }
+
+        hasil.innerHTML = html;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderResultsList(results, query) {
+        let html = `<h3>Ditemukan ${
+          results.length
+        } obat untuk "<em>${escapeHtml(query)}</em>":</h3><ul class="poin">`;
+        for (let r of results.slice(0, 50)) {
+          html += `<li><strong>${escapeHtml(
+            r.data.nama
+          )}</strong> — <span class="meta">${escapeHtml(
+            r.data.indikasi || ""
+          )}</span></li>`;
+        }
+        html += "</ul>";
+        hasil.innerHTML = html;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Event bindings
+      input.addEventListener("input", (e) => showSuggestions(e.target.value));
+      input.addEventListener("keydown", (e) => {
+        const items = suggestionsBox.querySelectorAll("li");
+        if (suggestionsBox.style.display === "none" || items.length === 0)
+          return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          currentIndex = (currentIndex + 1) % items.length;
+          updateActive(items);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          currentIndex = (currentIndex - 1 + items.length) % items.length;
+          updateActive(items);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (currentIndex >= 0 && items[currentIndex]) {
+            items[currentIndex].click();
+          } else {
+            btnCari.click();
+          }
+        }
+      });
+
+      function updateActive(items) {
+        items.forEach((it, i) => {
+          if (i === currentIndex) {
+            it.classList.add("active");
+            it.scrollIntoView({ block: "nearest" });
+          } else it.classList.remove("active");
+        });
+      }
+
+      document.addEventListener("click", (e) => {
+        if (!suggestionsBox.contains(e.target) && e.target !== input) {
+          suggestionsBox.style.display = "none";
+          suggestionsBox.setAttribute("aria-hidden", "true");
+        }
+      });
+
+      btnCari.addEventListener("click", () => {
+        const q = input.value.trim();
+        const res = smartSearch(q);
+        if (!res) {
+          hasil.innerHTML = `<div class="error">Tidak ditemukan hasil untuk "<strong>${escapeHtml(
+            q
+          )}</strong>".</div>`;
+          return;
+        }
+        if (Array.isArray(res)) renderResultsList(res, q);
+        else renderEntry(res.key, res.data);
+      });
+    </script>
+    <script>
+      // Periksa apakah browser mendukung Service Worker
+      if ("serviceWorker" in navigator) {
+        // Daftarkan file sw.js saat halaman dimuat
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .then((registration) => {
+              console.log(
+                "Service Worker berhasil didaftarkan: ",
+                registration.scope
+              );
+            })
+            .catch((error) => {
+              console.log("Pendaftaran Service Worker gagal: ", error);
+            });
+        });
+      }
+    </script>
+  </body>
+</html>
